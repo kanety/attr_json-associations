@@ -17,7 +17,7 @@ module AttrJson::Associations
 
     def call
       @klass.attr_json_associations = @klass.attr_json_associations.merge(@assoc.name => @assoc)
-      @klass.class_eval <<-RUBY, __FILE__, __LINE__ + 1
+      generated_association_methods.class_eval <<-RUBY, __FILE__, __LINE__ + 1
         def #{@assoc.name}
           assoc = self.class.attr_json_associations[:#{@assoc.name}]
           @attr_json_associations_cache[:#{@assoc.name}] ||=
@@ -26,13 +26,25 @@ module AttrJson::Associations
       RUBY
 
       if @assoc.is_a?(AttrJson::Associations::Association::BelongsTo)
-        @klass.class_eval <<-RUBY, __FILE__, __LINE__ + 1
+        generated_association_methods.class_eval <<-RUBY, __FILE__, __LINE__ + 1
           def #{@assoc.foreign_key}=(val)
             super.tap do
               @attr_json_associations_cache[:#{@assoc.name}] = nil
             end
           end
         RUBY
+      end
+    end
+
+    private
+
+    def generated_association_methods
+      if @klass.const_defined?(:AttrJsonAssociationsMethods, false)
+        @klass.const_get(:AttrJsonAssociationsMethods, false)
+      else
+        @klass.const_set(:AttrJsonAssociationsMethods, Module.new).tap do |mod|
+          @klass.prepend mod
+        end
       end
     end
   end
