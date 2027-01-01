@@ -4,4 +4,6 @@ gem "rails", "~> 8.0.0"
 gem "pg"
 gem "attr_json", "~> #{ENV['ATTR_JSON_VERSION']}"
 
+gem "json", "< 3"
+
 gemspec path: "../"
